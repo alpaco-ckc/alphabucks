@@ -57,9 +57,40 @@ export function createSupabaseRepo({ url, key, fetchImpl = globalThis.fetch }) {
           size: order.size,
           price: order.price,
           user_id: order.userId ?? null,
+          cancel_key_hash: order.cancelKeyHash ?? order.hash ?? null,
         }),
       });
       return toOrder(rows[0]);
+    },
+    async delete({ id, stage, cancelKeyHash, hash, userId, name } = {}) {
+      const targetId = Number(id);
+      const keyHash = cancelKeyHash ?? hash;
+      if (!Number.isInteger(targetId) || stage === undefined) return false;
+      const q = new URLSearchParams({ id: `eq.${targetId}`, stage: `eq.${stage}` });
+      if (keyHash !== undefined) {
+        if (!keyHash) return false;
+        q.set('cancel_key_hash', `eq.${keyHash}`);
+      } else if (userId) {
+        q.set('user_id', `eq.${userId}`);
+      } else if (name) {
+        q.set('name', `eq.${name}`);
+      } else {
+        return false;
+      }
+      const rows = await call(`/alphabucks_orders?${q}`, {
+        method: 'DELETE',
+        headers: { Prefer: 'return=representation' },
+      });
+      return Array.isArray(rows) && rows.length > 0;
+    },
+    async clearStage(stage) {
+      if (stage === undefined) return 0;
+      const q = new URLSearchParams({ stage: `eq.${stage}` });
+      const rows = await call(`/alphabucks_orders?${q}`, {
+        method: 'DELETE',
+        headers: { Prefer: 'return=representation' },
+      });
+      return Array.isArray(rows) ? rows.length : 0;
     },
     /** 표 전체에서 최근 keep개만 남기고 오래된 것을 지운다. */
     async prune(keep) {

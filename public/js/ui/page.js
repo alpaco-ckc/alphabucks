@@ -35,7 +35,23 @@ export function mountStagePage({ stage, store, auth = null }) {
   const root = document.getElementById('app');
   let panel = null;
 
-  const board = createOrderBoard({ title: copy.boardTitle, onRefresh: stage > 1 ? () => load() : null });
+  const board = createOrderBoard({
+    title: copy.boardTitle,
+    stage,
+    onRefresh: stage > 1 ? () => load() : null,
+    onCancel: async (order) => {
+      await store.remove(order.id);
+      await load({ quiet: true });
+    },
+    onClearMine: async (orders) => {
+      await store.clearMine(orders);
+      await load({ quiet: true });
+    },
+    onResetAll: async (resetCode) => {
+      await store.clearAll(resetCode);
+      await load({ quiet: true });
+    },
+  });
 
   async function load({ quiet = false } = {}) {
     if (!quiet) board.setLoading();

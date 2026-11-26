@@ -59,7 +59,7 @@ node db/seed.mjs > seed.sql   # 체험 계정 SQL 만들기
 
 ## DB 준비(Supabase)
 
-1. SQL 편집기에서 `db/schema.sql`을 실행합니다.
+1. SQL 편집기에서 `db/schema.sql`을 실행합니다(이미 만든 표가 있다면 `db/migrate-001-cancel.sql`을 실행해 `cancel_key_hash` 칼럼을 더합니다).
 2. `node db/seed.mjs`가 출력한 INSERT 문을 실행합니다.
 3. 두 표 모두 RLS를 켜고 정책을 두지 않았으므로 서버의 service 키로만 읽고 쓸 수 있습니다.
 
@@ -70,6 +70,7 @@ node db/seed.mjs > seed.sql   # 체험 계정 SQL 만들기
 | `SUPABASE_URL` | 3·4단계 | Supabase 프로젝트 주소 |
 | `SUPABASE_SERVICE_KEY` | 3·4단계 | service role 키. 서버에서만 쓰고 브라우저로 보내지 않음 |
 | `SESSION_SECRET` | 4단계 | 세션 쿠키 서명 키(긴 임의 문자열). Vercel에서는 없으면 로그인이 막힘 |
+| `RESET_CODE` | 2~4단계 | 강사용 주문판 전체 비우기 코드. 설정되어 있을 때만 전체 비우기가 동작 |
 
 ## 남용 막기
 

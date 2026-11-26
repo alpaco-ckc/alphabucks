@@ -22,6 +22,9 @@ export const LIMITS = Object.freeze({
   dbKeep: 500,       // DB에 남겨 둘 주문 수
   postMax: 3,        // 같은 IP가
   postWindowMs: 10_000, // 이 시간 안에 보낼 수 있는 주문 수
+  cancelKeyBytes: 32,   // 주문 취소 열쇠 무작위 바이트 수
+  resetFailMax: 5,      // 강사용 코드 연속 실패 허용 횟수
+  resetBlockMs: 10 * 60 * 1000, // 강사용 코드 5번 틀렸을 때 막는 시간(10분)
 });
 
 // 이름을 비워 두면 카훗처럼 붙여 주는 별명 재료. "형용사 + 동물"로 12자를 넘지 않는다.

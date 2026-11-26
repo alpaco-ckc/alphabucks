@@ -1,11 +1,16 @@
 // 주문 API 핸들러 공장. 저장소·사용자 확인을 밖에서 넣어 주므로 시험에서 가짜를 끼울 수 있다.
 import { validateOrder, maskName } from '../../shared/order-core.js';
 import { LIMITS } from '../../shared/menu.js';
-import { MSG, sendJson, readJson, clientIp, createRateLimiter } from './http.js';
+import {
+  MSG, sendJson, readJson, readInput, clientIp, createRateLimiter,
+  makeCancelKey, hashCancelKey, safeEqualText, createFailBlocker,
+} from './http.js';
 
-/** 화면으로 내보낼 모양. 다른 사람의 user_id는 보내지 않는다. */
+/** 화면으로 내보낼 모양. 다른 사람의 user_id와 cancelKeyHash는 보내지 않는다. */
 export function toPublicOrder(order, { viewer = null, maskOthers = false } = {}) {
-  const mine = Boolean(viewer && order.userId && order.userId === viewer.id);
+  const mine = Boolean(
+    viewer && ((order.userId && order.userId === viewer.id) || (!order.userId && order.name === viewer.name)),
+  );
   return {
     id: order.id,
     name: maskOthers && !mine ? maskName(order.name) : order.name,
@@ -17,6 +22,16 @@ export function toPublicOrder(order, { viewer = null, maskOthers = false } = {})
   };
 }
 
+function isResetRequest(input) {
+  return (
+    input.resetCode !== undefined ||
+    input.code !== undefined ||
+    input.all === true ||
+    input.all === 'true' ||
+    input.scope === 'all'
+  );
+}
+
 /**
  * @param {object} o
  * @param {number} o.stage 2 | 3 | 4
@@ -24,10 +39,69 @@ export function toPublicOrder(order, { viewer = null, maskOthers = false } = {})
  * @param {(req) => ({id, name}|null)} [o.getUser] 4단계: 로그인 사용자
  * @param {boolean} [o.requireLogin] 주문에 로그인이 필요한지
  * @param {object} [o.limiter] createRateLimiter 결과
+ * @param {object} [o.resetBlocker] createFailBlocker 결과
+ * @param {() => string|undefined} [o.getResetCode] 강사용 코드 읽기
  */
-export function createOrdersHandler({ stage, getRepo, getUser = () => null, requireLogin = false, limiter }) {
+export function createOrdersHandler({
+  stage,
+  getRepo,
+  getUser = () => null,
+  requireLogin = false,
+  limiter,
+  resetBlocker,
+  getResetCode = () => process.env.RESET_CODE,
+}) {
   const gate = limiter ?? createRateLimiter({ max: LIMITS.postMax, windowMs: LIMITS.postWindowMs });
+  const failGate = resetBlocker ?? createFailBlocker({ max: LIMITS.resetFailMax, windowMs: LIMITS.resetBlockMs });
   const maskOthers = requireLogin;
+
+  async function handleDelete(req, res, { repo, storage, viewer }) {
+    let input;
+    try {
+      input = await readInput(req);
+    } catch {
+      return sendJson(res, 400, { error: MSG.badJson });
+    }
+
+    if (isResetRequest(input)) {
+      const expected = getResetCode();
+      if (typeof expected !== 'string' || expected.length === 0) {
+        return sendJson(res, 403, { error: MSG.noResetCode });
+      }
+      const ip = clientIp(req);
+      if (failGate.isBlocked(ip)) {
+        return sendJson(res, 429, { error: MSG.resetLocked });
+      }
+      const code = String(input.resetCode ?? input.code ?? '');
+      if (!safeEqualText(code, expected)) {
+        failGate.recordFail(ip);
+        return sendJson(res, 403, { error: MSG.badResetCode });
+      }
+      failGate.clear(ip);
+      await repo.clearStage(stage);
+      return sendJson(res, 200, { ok: true, storage });
+    }
+
+    if (requireLogin) {
+      if (!viewer) return sendJson(res, 401, { error: MSG.login });
+      const id = Number(input.id);
+      if (!Number.isInteger(id) || id <= 0) return sendJson(res, 400, { error: MSG.badDelete });
+      const deleted = await repo.delete({ id, stage, userId: viewer.id, name: viewer.name });
+      if (!deleted) return sendJson(res, 403, { error: MSG.forbiddenDelete });
+      return sendJson(res, 200, { ok: true, id, storage });
+    }
+
+    const id = Number(input.id);
+    if (!Number.isInteger(id) || id <= 0) return sendJson(res, 400, { error: MSG.badDelete });
+    const rawKey = input.key ?? input.cancelKey;
+    if (typeof rawKey !== 'string' || rawKey.length === 0) {
+      return sendJson(res, 403, { error: MSG.forbiddenDelete });
+    }
+    const cancelKeyHash = hashCancelKey(rawKey);
+    const deleted = await repo.delete({ id, stage, cancelKeyHash });
+    if (!deleted) return sendJson(res, 403, { error: MSG.forbiddenDelete });
+    return sendJson(res, 200, { ok: true, id, storage });
+  }
 
   return async function ordersHandler(req, res) {
     try {
@@ -40,8 +114,12 @@ export function createOrdersHandler({ stage, getRepo, getUser = () => null, requ
         return sendJson(res, 200, { orders, storage });
       }
 
+      if (req.method === 'DELETE') {
+        return await handleDelete(req, res, { repo, storage, viewer });
+      }
+
       if (req.method !== 'POST') {
-        return sendJson(res, 405, { error: MSG.method }, { Allow: 'GET, POST' });
+        return sendJson(res, 405, { error: MSG.method }, { Allow: 'GET, POST, DELETE' });
       }
 
       if (requireLogin && !viewer) return sendJson(res, 401, { error: MSG.login });
@@ -59,13 +137,21 @@ export function createOrdersHandler({ stage, getRepo, getUser = () => null, requ
       const checked = validateOrder(input);
       if (!checked.ok) return sendJson(res, 400, { error: checked.error });
 
-      const saved = await repo.add({ ...checked.value, stage, userId: viewer?.id ?? null });
+      const cancelKey = requireLogin ? null : makeCancelKey();
+      const cancelKeyHash = cancelKey ? hashCancelKey(cancelKey) : null;
+      const saved = await repo.add({
+        ...checked.value,
+        stage,
+        userId: viewer?.id ?? null,
+        cancelKeyHash,
+      });
       try {
         await repo.prune?.(LIMITS.dbKeep);
       } catch (err) {
         console.error('prune failed:', err.message);
       }
-      return sendJson(res, 201, { order: toPublicOrder(saved, { viewer, maskOthers }), storage });
+      const order = toPublicOrder(saved, { viewer, maskOthers });
+      return sendJson(res, 201, cancelKey ? { order, cancelKey, storage } : { order, storage });
     } catch (err) {
       console.error(`orders v${stage} failed:`, err?.message);
       return sendJson(res, 500, { error: MSG.server });

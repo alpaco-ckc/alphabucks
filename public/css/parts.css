@@ -5,9 +5,10 @@
   box-shadow: var(--sh-2); border: 1px solid rgb(220 203 174 / 0.55);
 }
 .board { position: sticky; top: 92px; }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 16px; }
 .panel-title { font-size: 22px; font-weight: 800; color: var(--green-900); display: flex; align-items: baseline; gap: 10px; }
 .board-count { font-size: 16px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.board-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* 입력 */
 .order-form, .picker { display: grid; gap: 20px; }
@@ -115,11 +116,13 @@
 
 /* 주문판 */
 .board-notice { margin-bottom: 12px; padding: 10px 14px; border-radius: var(--radius-s); background: var(--cream-100); color: var(--coffee); }
+.board-status { margin-bottom: 12px; }
 .tickets { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 70vh; overflow-y: auto; scrollbar-color: var(--cream-300) transparent; }
 .ticket {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
   padding: 10px 12px; border-radius: var(--radius-s); background: #fff; border: 1px solid var(--cream-200);
 }
+.ticket:has(.btn-cancel) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
 .ticket.is-mine { background: var(--green-50); border-color: var(--green-200); }
 .ticket.is-new { animation: ticket-in 520ms var(--ease-out) both; }
 @keyframes ticket-in {
@@ -133,6 +136,37 @@
 .ticket-price { font-weight: 700; color: var(--coffee); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ticket-time { font-size: 16px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tag { flex: none; padding: 0 8px; border-radius: 999px; background: var(--green-700); color: #fff; font-size: 16px; font-weight: 600; }
+.btn-cancel {
+  min-height: 44px; min-width: 54px; padding: 0 12px; flex: none;
+  background: #fff; color: var(--danger); border: 1.5px solid rgb(158 51 36 / 0.35);
+  font-size: 15px;
+}
+.btn-cancel:hover { background: var(--danger-bg); border-color: var(--danger); }
+.btn-danger-quiet {
+  min-height: 44px; padding: 0 16px; flex: none;
+  background: var(--danger-bg); color: var(--danger); border: 1px solid rgb(158 51 36 / 0.28);
+  font-size: 16px;
+}
+.btn-danger-quiet:hover { background: #f6d5cd; }
+.board-reset {
+  margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--cream-300);
+  color: var(--ink-2); font-size: 16px;
+}
+.board-reset-summary {
+  display: flex; align-items: center; gap: 6px; list-style: none;
+  min-height: 44px; padding: 6px 8px; margin: 0 -8px; border-radius: var(--radius-s);
+  cursor: pointer; font-weight: 600; color: var(--ink-2); user-select: none;
+}
+.board-reset-summary::-webkit-details-marker { display: none; }
+.board-reset-summary::before {
+  content: '▸'; display: inline-block; font-size: 14px;
+  transition: transform 160ms var(--ease-out);
+}
+.board-reset[open] .board-reset-summary::before { transform: rotate(90deg); }
+.board-reset-summary:hover { color: var(--green-800); background: var(--cream-50); }
+.board-reset-body { margin-top: 10px; display: grid; gap: 10px; }
+.board-reset-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.board-reset-input { flex: 1 1 160px; min-width: 0; min-height: 44px; padding: 8px 12px; }
 .empty { padding: 28px 16px; text-align: center; color: var(--ink-2); border-radius: var(--radius-s); background: var(--cream-50); border: 1px dashed var(--cream-300); }
 .empty-title { font-weight: 700; color: var(--ink); }
 .empty.is-error .empty-title { color: var(--danger); }
@@ -183,6 +217,8 @@
   .panel { padding: 16px; border-radius: var(--radius); }
   .menu-card { padding: 12px; }
   .thumb-lg { width: 52px; height: 52px; }
+  .ticket { gap: 8px; padding: 10px; }
+  .ticket-name { flex-wrap: wrap; gap: 4px 6px; }
   .login-fields { grid-template-columns: 1fr; }
   .demo-title { font-size: 20px; }
   .layers-compact { grid-template-columns: repeat(4, 1fr); gap: 6px; }

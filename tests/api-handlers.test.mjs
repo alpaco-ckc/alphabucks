@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createOrdersHandler } from '../api/_lib/orders-handler.js';
 import { createLoginHandler, createMeHandler, createLogoutHandler } from '../api/_lib/auth-handlers.js';
 import { createMemoryRepo, createMemoryUserRepo } from '../api/_lib/repo-memory.js';
-import { createRateLimiter } from '../api/_lib/http.js';
+import { createRateLimiter, createFailBlocker, hashCancelKey } from '../api/_lib/http.js';
 import { hashPassword } from '../api/_lib/password.js';
 import { signSession, COOKIE_NAME } from '../api/_lib/session.js';
 
@@ -46,7 +46,7 @@ test('주문 API: 잘못된 입력은 한국어 400', async () => {
     assert.match(res.body.error, /[가-힣]/);
   }
   assert.equal((await call(h, { method: 'POST', body: 'not json{' })).statusCode, 400);
-  assert.equal((await call(h, { method: 'DELETE' })).statusCode, 405);
+  assert.equal((await call(h, { method: 'PUT' })).statusCode, 405);
 });
 
 test('주문 API: 같은 IP 10초에 3번까지', async () => {
@@ -127,4 +127,115 @@ test('로그인: 비밀 키가 없으면 설정 오류', async () => {
   const login = createLoginHandler({ getUserRepo: () => createMemoryUserRepo(), getSecret: () => null });
   const res = await call(login, { method: 'POST', body: { id: 'test1', password: 'test1' } });
   assert.equal(res.statusCode, 500);
+});
+
+test('2·3단계 주문 취소: cancelKey 해시만 저장하고 맞을 때만 삭제, 틀리면 403', async () => {
+  const repo = createMemoryRepo();
+  const h = createOrdersHandler({ stage: 3, getRepo: () => ({ repo, storage: 'memory' }), limiter: open() });
+
+  const post = await call(h, { method: 'POST', body: good });
+  assert.equal(post.statusCode, 201);
+  const { order, cancelKey } = post.body;
+  assert.equal(typeof cancelKey, 'string');
+  assert.ok(Buffer.from(cancelKey, 'base64url').length >= 32, 'cancelKey는 32바이트 이상');
+
+  // 저장소에는 해시만 있고 평문 cancelKey는 없어야 한다.
+  const rawRows = await repo.list({ stage: 3 });
+  assert.equal(rawRows.length, 1);
+  assert.equal(rawRows[0].cancelKeyHash, hashCancelKey(cancelKey));
+  assert.ok(!JSON.stringify(rawRows).includes(cancelKey), '평문 key가 저장소에 없어야 함');
+
+  // GET 응답에는 cancelKey나 cancelKeyHash가 노출되지 않는다.
+  const get1 = await call(h);
+  assert.ok(!JSON.stringify(get1.body).includes(cancelKey));
+  assert.ok(!JSON.stringify(get1.body).includes(rawRows[0].cancelKeyHash));
+
+  // 틀린 key 또는 빈 key는 403이고 주문이 남는다.
+  assert.equal((await call(h, { method: 'DELETE', body: { id: order.id, key: 'wrong-key' } })).statusCode, 403);
+  assert.equal((await call(h, { method: 'DELETE', body: { id: order.id } })).statusCode, 403);
+  assert.equal((await call(h)).body.orders.length, 1);
+
+  // 맞는 key를 보내면 200이고 주문이 지워진다.
+  const del = await call(h, { method: 'DELETE', body: { id: order.id, key: cancelKey } });
+  assert.equal(del.statusCode, 200);
+  assert.equal((await call(h)).body.orders.length, 0);
+});
+
+test('4단계 주문 취소: 본인 주문만 삭제, 남의 주문은 403', async () => {
+  const repo = createMemoryRepo();
+  let viewer = { id: 'test1', name: 'test1' };
+  const h = createOrdersHandler({
+    stage: 4,
+    getRepo: () => ({ repo, storage: 'memory' }),
+    getUser: () => viewer,
+    requireLogin: true,
+    limiter: open(),
+  });
+
+  const post = await call(h, { method: 'POST', body: good });
+  assert.equal(post.statusCode, 201);
+  const orderId = post.body.order.id;
+
+  // 비로그인 상태에서는 401
+  viewer = null;
+  assert.equal((await call(h, { method: 'DELETE', body: { id: orderId } })).statusCode, 401);
+
+  // test2가 test1의 주문을 지우려 하면 403
+  viewer = { id: 'test2', name: 'test2' };
+  const forbidden = await call(h, { method: 'DELETE', body: { id: orderId } });
+  assert.equal(forbidden.statusCode, 403);
+  assert.equal((await call(h)).body.orders.length, 1);
+
+  // test1 본인이 지우면 200
+  viewer = { id: 'test1', name: 'test1' };
+  const ok = await call(h, { method: 'DELETE', body: { id: orderId } });
+  assert.equal(ok.statusCode, 200);
+  assert.equal((await call(h)).body.orders.length, 0);
+});
+
+test('강사용 전체 비우기: RESET_CODE 없음 403, 맞음 전체 삭제, 틀림 5번 뒤 10분 막힘', async () => {
+  const repo = createMemoryRepo();
+  let now = 1_000_000;
+  let resetCode = undefined;
+  const resetBlocker = createFailBlocker({ max: 5, windowMs: 10 * 60 * 1000, now: () => now });
+  const h2 = createOrdersHandler({
+    stage: 2,
+    getRepo: () => ({ repo, storage: 'memory' }),
+    limiter: open(),
+    resetBlocker,
+    getResetCode: () => resetCode,
+  });
+
+  await call(h2, { method: 'POST', body: good });
+  await call(h2, { method: 'POST', body: { name: '준호', menuId: 'americano', size: 'S' } });
+  await repo.add({ stage: 3, name: '다른단계', menuId: 'latte', size: 'M', price: 5000 });
+
+  // 1) RESET_CODE가 설정되지 않았으면 403과 안내 문구
+  const noCode = await call(h2, { method: 'DELETE', body: { resetCode: 'any' } });
+  assert.equal(noCode.statusCode, 403);
+  assert.equal(noCode.body.error, '강사용 코드가 설정되지 않았어요');
+  assert.equal((await call(h2)).body.orders.length, 2);
+
+  // 2) RESET_CODE가 맞으면 해당 단계 주문만 모두 삭제
+  resetCode = 'teacher-secret';
+  const cleared = await call(h2, { method: 'DELETE', body: { resetCode: 'teacher-secret' } });
+  assert.equal(cleared.statusCode, 200);
+  assert.equal((await call(h2)).body.orders.length, 0);
+  assert.equal((await repo.list({ stage: 3 })).length, 1, '다른 단계 주문은 유지');
+
+  // 3) 같은 IP에서 틀린 코드 5번이면 10분 동안 맞는 코드도 막힘
+  await call(h2, { method: 'POST', body: good });
+  for (let i = 0; i < 5; i++) {
+    const res = await call(h2, { method: 'DELETE', body: { resetCode: `wrong-${i}` }, ip: '7.7.7.7' });
+    assert.equal(res.statusCode, 403);
+  }
+  const blocked = await call(h2, { method: 'DELETE', body: { resetCode: 'teacher-secret' }, ip: '7.7.7.7' });
+  assert.equal(blocked.statusCode, 429);
+  assert.equal((await call(h2)).body.orders.length, 1, '잠긴 동안에는 삭제되지 않음');
+
+  // 다른 IP는 영향 없음, 10분 뒤에는 잠금 해제
+  now += 10 * 60 * 1000 + 1;
+  const unblocked = await call(h2, { method: 'DELETE', body: { resetCode: 'teacher-secret' }, ip: '7.7.7.7' });
+  assert.equal(unblocked.statusCode, 200);
+  assert.equal((await call(h2)).body.orders.length, 0);
 });

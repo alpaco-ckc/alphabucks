@@ -1,6 +1,6 @@
 // 메모리 저장소. 서버 함수 하나가 살아 있는 동안만 남는다(2단계용, DB가 없을 때 대체용).
 
-/** 주문 저장소: list({stage, limit}), add(order), prune(keep) */
+/** 주문 저장소: list({stage, limit}), add(order), delete({id, stage, cancelKeyHash, userId, name}), clearStage(stage), prune(keep) */
 export function createMemoryRepo({ now = () => new Date() } = {}) {
   let rows = [];
   let nextId = 1;
@@ -22,10 +22,32 @@ export function createMemoryRepo({ now = () => new Date() } = {}) {
         size: order.size,
         price: order.price,
         userId: order.userId ?? null,
+        cancelKeyHash: order.cancelKeyHash ?? order.hash ?? null,
         createdAt: now().toISOString(),
       };
       rows.push(row);
       return { ...row };
+    },
+    async delete({ id, stage, cancelKeyHash, hash, userId, name } = {}) {
+      const targetId = Number(id);
+      const keyHash = cancelKeyHash ?? hash;
+      if (!Number.isInteger(targetId) || stage === undefined) return false;
+      const idx = rows.findIndex((r) => {
+        if (r.id !== targetId || r.stage !== stage) return false;
+        if (keyHash !== undefined) return Boolean(r.cancelKeyHash) && r.cancelKeyHash === keyHash;
+        if (userId !== undefined || name !== undefined) {
+          return Boolean((userId && r.userId === userId) || (name && r.name === name));
+        }
+        return false;
+      });
+      if (idx === -1) return false;
+      rows.splice(idx, 1);
+      return true;
+    },
+    async clearStage(stage) {
+      const before = rows.length;
+      rows = rows.filter((r) => r.stage !== stage);
+      return before - rows.length;
     },
     async prune(keep) {
       if (rows.length > keep) rows = rows.slice(rows.length - keep);

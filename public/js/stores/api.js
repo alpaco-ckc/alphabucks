@@ -29,15 +29,101 @@ export async function requestJson(url, init = {}) {
 
 /** base 예: '/api/v2' */
 export function createApiStore(base) {
+  const storageKey = `alphabucks:cancelKeys:${base}`;
+  let memKeys = {};
+
+  function readKeys() {
+    try {
+      const raw = globalThis.localStorage?.getItem(storageKey);
+      if (!raw) return { ...memKeys };
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return { ...memKeys, ...parsed };
+      }
+    } catch {
+      // localStorage가 막혀 있어도 화면은 그대로 동작한다.
+    }
+    return { ...memKeys };
+  }
+
+  function writeKeys(next) {
+    memKeys = { ...next };
+    try {
+      globalThis.localStorage?.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      // localStorage 쓰기 실패 무시
+    }
+  }
+
+  function saveKey(id, key) {
+    if (id === undefined || id === null || typeof key !== 'string' || !key) return;
+    const next = readKeys();
+    next[String(id)] = key;
+    writeKeys(next);
+  }
+
+  function removeKey(id) {
+    const next = readKeys();
+    delete next[String(id)];
+    writeKeys(next);
+  }
+
+  function clearKeys() {
+    memKeys = {};
+    try {
+      globalThis.localStorage?.removeItem(storageKey);
+    } catch {
+      // localStorage 삭제 실패 무시
+    }
+  }
+
   return {
     kind: 'api',
     async list() {
       const data = await requestJson(`${base}/orders`);
-      return { orders: data.orders ?? [], storage: data.storage ?? 'server' };
+      const keys = readKeys();
+      const orders = (data.orders ?? []).map((o) => (
+        o.mine || Object.prototype.hasOwnProperty.call(keys, String(o.id))
+          ? { ...o, mine: true }
+          : o
+      ));
+      return { orders, storage: data.storage ?? 'server' };
     },
     async add(input) {
       const data = await requestJson(`${base}/orders`, { method: 'POST', body: JSON.stringify(input) });
-      return data.order;
+      const order = data.order;
+      const cancelKey = data.cancelKey ?? order?.cancelKey;
+      if (order?.id !== undefined && cancelKey) {
+        saveKey(order.id, cancelKey);
+      }
+      return order ? { ...order, mine: true } : order;
+    },
+    async remove(id) {
+      const keys = readKeys();
+      const key = keys[String(id)];
+      try {
+        await requestJson(`${base}/orders`, {
+          method: 'DELETE',
+          body: JSON.stringify(key ? { id, key } : { id }),
+        });
+        if (key) removeKey(id);
+      } catch (err) {
+        if (key && err?.status === 403) removeKey(id);
+        throw err;
+      }
+    },
+    async clearMine(orders = []) {
+      const mine = orders.filter((o) => o.mine);
+      for (const o of mine) {
+        await this.remove(o.id);
+      }
+    },
+    async clearAll(resetCode = '') {
+      await requestJson(`${base}/orders`, {
+        method: 'DELETE',
+        body: JSON.stringify({ resetCode }),
+      });
+      clearKeys();
     },
   };
 }

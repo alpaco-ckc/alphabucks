@@ -34,6 +34,7 @@ export const STAGES = Object.freeze([
     tries: [
       { icon: 'refresh', text: '주문한 뒤 새로고침해 보세요. 이번에는 남아 있어요.' },
       { icon: 'moon', text: '10분쯤 쉬었다가 다시 열어 보세요. 주문이 사라져 있을 수 있어요.' },
+      { icon: 'lock', text: '다른 창(시크릿 창)에서는 내 주문의 [취소]가 안 보여요.' },
     ],
     note: '주문을 서버 함수의 메모리에 적어 둬요. 서버는 한동안 요청이 없으면 잠들고, 사람이 몰리면 여러 대로 나뉘어요. 그러면 주문이 사라지거나 기기마다 다르게 보일 수 있어요. 오래 보관하려면 창고(DB)가 필요해요.',
     boardTitle: '주방에 들어온 주문',
@@ -49,6 +50,7 @@ export const STAGES = Object.freeze([
     tries: [
       { icon: 'phone', text: '휴대폰으로 열어 주문해 보세요. 이 화면에도 나타나요.' },
       { icon: 'users', text: '옆 사람 주문이 보이는지 확인해 보세요.' },
+      { icon: 'lock', text: '다른 창(시크릿 창)에서는 내 주문의 [취소]가 안 보여요.' },
     ],
     note: '누구나 아무 이름으로나 주문할 수 있어요. 남의 이름으로 주문해도 막을 방법이 없어요. 그래서 다음 단계에서 회원 카드(로그인)를 만들어요.',
     boardTitle: '창고에 쌓인 주문',
@@ -64,6 +66,7 @@ export const STAGES = Object.freeze([
     tries: [
       { icon: 'lock', text: '로그인하지 않은 채로 주문판을 보세요. 이름이 가려져 있어요.' },
       { icon: 'card', text: 'test1로 주문한 뒤 test2로 바꿔 들어가 보세요.' },
+      { icon: 'users', text: 'test2로 들어가 test1 주문을 지워 보세요. 안 지워져요.' },
     ],
     note: '로그인하면 서버가 서명한 쿠키를 브라우저에 줘요. 주문할 때마다 이 쿠키로 누구인지 확인해요. 자바스크립트로는 읽을 수 없는 쿠키라 훔쳐 가기 어려워요.',
     boardTitle: '회원 주문판',
