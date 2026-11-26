@@ -1,0 +1,16 @@
+{
+  "name": "alphabucks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "프론트엔드·백엔드·DB·로그인의 차이를 체험하는 교육용 커피 주문 앱",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test",
+    "seed": "node db/seed.mjs"
+  }
+}

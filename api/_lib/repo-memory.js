@@ -1,0 +1,56 @@
+// 메모리 저장소. 서버 함수 하나가 살아 있는 동안만 남는다(2단계용, DB가 없을 때 대체용).
+
+/** 주문 저장소: list({stage, limit}), add(order), prune(keep) */
+export function createMemoryRepo({ now = () => new Date() } = {}) {
+  let rows = [];
+  let nextId = 1;
+  return {
+    kind: 'memory',
+    async list({ stage, limit = 30 } = {}) {
+      return rows
+        .filter((r) => stage === undefined || r.stage === stage)
+        .slice(-limit)
+        .reverse()
+        .map((r) => ({ ...r }));
+    },
+    async add(order) {
+      const row = {
+        id: nextId++,
+        stage: order.stage,
+        name: order.name,
+        menuId: order.menuId,
+        size: order.size,
+        price: order.price,
+        userId: order.userId ?? null,
+        createdAt: now().toISOString(),
+      };
+      rows.push(row);
+      return { ...row };
+    },
+    async prune(keep) {
+      if (rows.length > keep) rows = rows.slice(rows.length - keep);
+    },
+    async count() {
+      return rows.length;
+    },
+  };
+}
+
+/** 사용자 저장소: findUser(id) → { id, pwHash, displayName } | null */
+export function createMemoryUserRepo(users = []) {
+  const map = new Map(users.map((u) => [u.id, { ...u }]));
+  return {
+    kind: 'memory',
+    async findUser(id) {
+      const u = map.get(id);
+      return u ? { ...u } : null;
+    },
+  };
+}
+
+// 함수 인스턴스 하나에서 공유하는 저장소. 처음 부를 때 만든다(import 때 만들지 않음).
+const shared = new Map();
+export function getSharedMemoryRepo(key) {
+  if (!shared.has(key)) shared.set(key, createMemoryRepo());
+  return shared.get(key);
+}
