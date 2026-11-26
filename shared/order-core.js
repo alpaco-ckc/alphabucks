@@ -1,6 +1,6 @@
 // 순수 로직: 검증, 가격 계산, 표시용 정리. 네트워크·파일·DOM을 쓰지 않는다.
 // 브라우저(public/js)와 서버(api/)가 같은 파일을 쓴다.
-import { MENU, SIZES, LIMITS } from './menu.js';
+import { MENU, SIZES, LIMITS, NICK_WORDS } from './menu.js';
 
 export const ERRORS = Object.freeze({
   name: `이름은 1~${LIMITS.nameMax}자로 적어 주세요.`,
@@ -29,6 +29,12 @@ export function validateName(raw) {
   const n = charCount(value);
   if (n < 1 || n > LIMITS.nameMax) return { ok: false, error: ERRORS.name };
   return { ok: true, value };
+}
+
+/** 이름을 비웠을 때 붙일 별명. rand는 0 이상 1 미만을 돌려주는 함수(시험에서 고정값을 넣는다). */
+export function randomNickname(rand = Math.random) {
+  const pick = (list) => list[Math.floor(rand() * list.length) % list.length];
+  return `${pick(NICK_WORDS.adj)} ${pick(NICK_WORDS.animal)}`;
 }
 
 export function calcPrice(menuId, sizeId) {

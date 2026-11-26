@@ -62,3 +62,14 @@ test('최근 주문 먼저, 개수 제한', () => {
   assert.equal(out.length, 30);
   assert.equal(out[0].id, 39);
 });
+
+test('randomNickname: 형용사 + 동물, 12자 이하, 검증 통과', async () => {
+  const { randomNickname, validateName, charCount } = await import('../shared/order-core.js');
+  for (const r of [0, 0.5, 0.999999]) {
+    const nick = randomNickname(() => r);
+    assert.match(nick, /^\S+ \S+$/);
+    assert.ok(charCount(nick) <= 12);
+    assert.equal(validateName(nick).ok, true);
+  }
+  assert.equal(randomNickname(() => 0), '용감한 알파카');
+});

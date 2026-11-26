@@ -23,3 +23,9 @@ export const LIMITS = Object.freeze({
   postMax: 3,        // 같은 IP가
   postWindowMs: 10_000, // 이 시간 안에 보낼 수 있는 주문 수
 });
+
+// 이름을 비워 두면 카훗처럼 붙여 주는 별명 재료. "형용사 + 동물"로 12자를 넘지 않는다.
+export const NICK_WORDS = Object.freeze({
+  adj: Object.freeze(['용감한', '졸린', '신난', '수줍은', '배고픈', '반짝이는', '느긋한', '씩씩한', '궁금한', '행복한', '바쁜', '조용한']),
+  animal: Object.freeze(['알파카', '수달', '판다', '고양이', '펭귄', '여우', '부엉이', '다람쥐', '코알라', '햄스터', '거북이', '라마']),
+});
