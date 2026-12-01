@@ -9,6 +9,7 @@ import { readSessionUser } from './session.js';
 export const TEST_ACCOUNTS = Object.freeze(
   Array.from({ length: 10 }, (_, i) => `test${i + 1}`),
 );
+export const BARISTA_ACCOUNT = 'barista';
 
 let supabase = null;
 function supabaseRepo(env) {
@@ -32,9 +33,9 @@ function memoryTestUsers() {
   fallbackUsers = {
     kind: 'memory',
     async findUser(id) {
-      if (!TEST_ACCOUNTS.includes(id)) return empty.findUser(id);
+      if (!TEST_ACCOUNTS.includes(id) && id !== BARISTA_ACCOUNT) return empty.findUser(id);
       if (!cache.has(id)) cache.set(id, hashPassword(id));
-      return { id, pwHash: await cache.get(id), displayName: id };
+      return { id, pwHash: await cache.get(id), displayName: id, role: id === BARISTA_ACCOUNT ? 'barista' : 'customer' };
     },
   };
   return fallbackUsers;

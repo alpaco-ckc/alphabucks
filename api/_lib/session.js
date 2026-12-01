@@ -59,5 +59,5 @@ export function readSessionUser(req, secret, opts) {
   const token = parseCookies(req.headers?.cookie)[COOKIE_NAME];
   const body = verifySession(token, secret, opts);
   if (!body || typeof body.uid !== 'string') return null;
-  return { id: body.uid, name: typeof body.name === 'string' ? body.name : body.uid };
+  return { id: body.uid, name: typeof body.name === 'string' ? body.name : body.uid, role: body.role ?? 'customer' };
 }

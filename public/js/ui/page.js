@@ -1,4 +1,4 @@
-// 단계 페이지 조립. 네 버전이 모두 이 함수를 쓰고, 저장소와 문구만 다르게 넘긴다.
+// 단계 페이지 조립. 저장소·문구와 선택 부품을 다르게 넘긴다.
 import { h, icon } from './dom.js';
 import { renderHeader, renderFooter } from './header.js';
 import { renderStructure, renderTries } from './structure.js';
@@ -24,16 +24,18 @@ function intro(copy) {
         h('h2', { class: 'sheet-title' }, '해 볼 것'),
         renderTries(copy.tries))),
     h('p', { class: 'note' }, icon('info'), h('span', {}, copy.note)),
+    copy.baristaHref ? h('a', { class: 'btn btn-quiet stage-screen-link', href: copy.baristaHref }, '바리스타 화면 열기') : null,
   );
 }
 
 /**
  * @param {{ stage: number, store: object, auth?: object }} o
  */
-export function mountStagePage({ stage, store, auth = null }) {
+export function mountStagePage({ stage, store, auth = null, beforeWork = null, onOrders = () => {}, pollMs = POLL_MS }) {
   const copy = stageCopy(stage);
   const root = document.getElementById('app');
   let panel = null;
+  let loadRevision = 0;
 
   const board = createOrderBoard({
     title: copy.boardTitle,
@@ -61,13 +63,18 @@ export function mountStagePage({ stage, store, auth = null }) {
   });
 
   async function load({ quiet = false } = {}) {
+    const revision = ++loadRevision;
     if (!quiet) board.setLoading();
     try {
       const { orders, storage } = await store.list();
+      if (revision !== loadRevision) return;
+      board.setStatus('');
       board.render(orders);
+      onOrders(orders);
       board.setNotice(stage >= 3 && storage === 'memory' ? MEMORY_FALLBACK_NOTE : '');
     } catch (err) {
       if (!quiet) board.setError(err.message);
+      else board.setStatus(err.message, 'error');
     }
   }
 
@@ -101,17 +108,17 @@ export function mountStagePage({ stage, store, auth = null }) {
 
   root.replaceChildren(
     renderHeader(stage),
-    h('main', { class: 'wrap' }, intro(copy), h('div', { class: 'work' }, orderPanel, board.el)),
+    h('main', { class: `wrap${stage === 5 ? ' stage-five' : ''}` }, intro(copy), beforeWork, h('div', { class: 'work' }, orderPanel, board.el)),
     renderFooter(),
   );
 
   load();
   panel?.start();
 
-  // 2~4단계: 다른 탭·기기 주문을 보려고 화면이 보일 때만 가끔 새로 읽는다.
+  // 2~5단계: 다른 탭·기기 주문을 보려고 화면이 보일 때만 가끔 새로 읽는다.
   if (stage > 1) {
     setInterval(() => {
       if (document.visibilityState === 'visible') load({ quiet: true });
-    }, POLL_MS);
+    }, pollMs);
   }
 }

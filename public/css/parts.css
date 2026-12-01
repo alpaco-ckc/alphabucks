@@ -230,3 +230,44 @@
 .restart-box { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--cream-50); border: 1px dashed var(--line, #d8d2c4); display: grid; gap: 10px; }
 .restart-text { margin: 0; line-height: 1.55; }
 .restart-btn { justify-self: start; min-height: 44px; }
+/* 5단계: 두 화면이 같은 주문을 다룬다. 기존 색·부품을 그대로 쓴다. */
+.tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.stage-screen-link { margin-bottom: 24px; }
+.barista-shortcut { margin: 0 24px 24px; }
+.shared-structure { display: grid; gap: 12px; }
+.shared-screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.shared-screens > span, .shared-storage {
+  display: flex; gap: 8px; justify-content: center; align-items: center;
+  padding: 12px; border: 1px solid var(--green-200); border-radius: var(--radius-s);
+  background: var(--green-50); color: var(--green-800); font-weight: 700;
+}
+.shared-storage { background: var(--green-700); color: var(--cream-0); }
+.shared-structure.is-compact { font-size: 16px; }
+.shared-structure.is-compact .shared-screens > span { padding: 8px; }
+.stage-five .panel, .stage-five .work > *, .barista-column { min-width: 0; }
+.stage-five .btn-cancel { font-size: 16px; }
+.status-tag {
+  display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: var(--radius-s);
+  background: var(--cream-100); color: var(--green-800); font-size: 14px; font-weight: 700;
+}
+.my-orders { margin-bottom: 28px; }
+.my-order-list { display: grid; gap: 20px; margin-top: 16px; }
+.my-order h3 { font-size: 18px; margin-bottom: 12px; }
+.order-progress { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.progress-step { padding: 12px 8px; background: var(--cream-100); color: var(--ink-2); border-radius: var(--radius-s); text-align: center; font-size: 16px; }
+.progress-step.is-reached { background: var(--green-100); color: var(--green-800); }
+.progress-step[aria-current] { box-shadow: inset 0 0 0 2px var(--green-700); font-weight: 800; }
+.progress-number { display: block; font-weight: 800; font-variant-numeric: tabular-nums; }
+.barista-login { margin-bottom: 28px; }
+.barista-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 20px; }
+.barista-column .panel-title { font-size: 20px; margin-bottom: 16px; flex-wrap: wrap; }
+.barista-tickets { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 12px; }
+.barista-ticket { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px; }
+.barista-ticket .ticket-name { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.barista-ticket .btn { margin-top: 8px; width: 100%; }
+.barista-board[hidden] { display: none; }
+@media (max-width: 760px) {
+  .barista-columns { grid-template-columns: minmax(0, 1fr); }
+  .tabs .tab { flex-direction: column; gap: 2px; padding: 6px 2px; }
+  .tabs .tab-label { font-size: 16px; }
+}

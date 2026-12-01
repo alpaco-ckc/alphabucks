@@ -1,4 +1,4 @@
-// 공통 머리글(로고 + 1~4단계 탭)과 바닥글.
+// 공통 머리글(로고 + 1~5단계 탭)과 바닥글.
 import { h } from './dom.js';
 import { STAGES } from '../copy.js';
 

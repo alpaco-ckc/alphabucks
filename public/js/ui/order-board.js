@@ -1,5 +1,5 @@
 // 주문판: 최근 주문 목록. 내 주문은 강조하고 [취소] 단추를 달며, 비우기 기능을 제공한다.
-import { findMenu, toDisplayOrder } from '/shared/order-core.js';
+import { findMenu, toDisplayOrder, STATUS_LABEL } from '/shared/order-core.js';
 import { h, icon, clear } from './dom.js';
 import { menuThumb } from './menu-picker.js';
 
@@ -30,7 +30,8 @@ function ticket(order, isNew, onCancel) {
       h('p', { class: 'ticket-name' },
         h('span', {}, d.name),
         d.mine ? h('span', { class: 'tag' }, '내 주문') : null),
-      h('p', { class: 'ticket-menu' }, `${d.menuName} · ${d.sizeLabel}`)),
+      h('p', { class: 'ticket-menu' }, `${d.menuName} · ${d.sizeLabel}`),
+      order.status ? h('span', { class: 'status-tag' }, STATUS_LABEL[order.status]) : null),
     h('div', { class: 'ticket-side' },
       h('p', { class: 'ticket-price' }, d.priceText),
       h('p', { class: 'ticket-time' }, d.timeText)),
@@ -139,7 +140,7 @@ export function createOrderBoard({
   onRestart = null,
 }) {
   const count = h('span', { class: 'board-count' });
-  const list = h('ol', { class: 'tickets', 'aria-live': 'polite' });
+  const list = h('ol', { class: 'tickets', 'aria-live': stage === 5 ? 'off' : 'polite' });
   const notice = h('p', { class: 'board-notice', hidden: true });
   const boardStatus = h('p', { class: 'status board-status', role: 'status', 'aria-live': 'polite' });
   let currentOrders = [];
@@ -200,10 +201,14 @@ export function createOrderBoard({
 
   let seen = new Set();
   let first = true;
+  let signature = '';
 
   return {
     el,
     render(orders) {
+      const next = JSON.stringify(orders);
+      if (stage === 5 && signature === next) return;
+      signature = next;
       currentOrders = orders;
       count.textContent = orders.length ? `${orders.length}건` : '';
       const hasMine = orders.some((o) => o.mine);
@@ -219,9 +224,11 @@ export function createOrderBoard({
       first = false;
     },
     setLoading() {
+      signature = '';
       clear(list, h('li', { class: 'empty' }, h('p', {}, '주문판을 불러오는 중이에요…')));
     },
     setError(message) {
+      signature = '';
       clear(list, h('li', { class: 'empty is-error' },
         h('p', { class: 'empty-title' }, '주문판을 불러오지 못했어요'),
         h('p', {}, message)));

@@ -36,8 +36,9 @@ export function createLoginHandler({ getUserRepo, getSecret, limiter }) {
       if (!ok) return sendJson(res, 401, { error: MSG.badLogin });
 
       const name = user.displayName || user.id;
-      const token = signSession({ uid: user.id, name }, secret);
-      return sendJson(res, 200, { user: { id: user.id, name } }, { 'Set-Cookie': sessionCookie(token) });
+      const role = user.role ?? 'customer';
+      const token = signSession({ uid: user.id, name, role }, secret);
+      return sendJson(res, 200, { user: { id: user.id, name, role } }, { 'Set-Cookie': sessionCookie(token) });
     } catch (err) {
       console.error('login failed:', err?.message);
       return sendJson(res, 500, { error: MSG.server });

@@ -3,7 +3,7 @@
   "outputDirectory": ".",
   "rewrites": [
     { "source": "/", "destination": "/public/index.html" },
-    { "source": "/:page(index|1-front|2-backend|3-db|4-login).html", "destination": "/public/:page.html" },
+    { "source": "/:page(index|1-front|2-backend|3-db|4-login|5-shop|5-barista).html", "destination": "/public/:page.html" },
     { "source": "/:dir(css|js|img)/:path*", "destination": "/public/:dir/:path*" }
   ]
 }

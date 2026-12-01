@@ -1,4 +1,4 @@
-// public/*.html 다섯 장을 같은 머리 부분으로 만든다. 실행: node scripts/make-pages.mjs
+// public/*.html을 같은 머리 부분으로 만든다. 실행: node scripts/make-pages.mjs
 // (페이지 HTML은 빈 껍데기이고 내용은 public/js/pages/*.js가 그린다.)
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,8 @@ const PAGES = [
   ['2-backend.html', '2단계 백엔드 추가 · 알파벅스', 'stage2.js'],
   ['3-db.html', '3단계 DB 추가 · 알파벅스', 'stage3.js'],
   ['4-login.html', '4단계 로그인 추가 · 알파벅스', 'stage4.js'],
+  ['5-shop.html', '5단계 손님 화면 · 알파벅스', 'stage5-shop.js'],
+  ['5-barista.html', '5단계 바리스타 화면 · 알파벅스', 'stage5-barista.js'],
 ];
 
 export function pageHtml(title, entry) {

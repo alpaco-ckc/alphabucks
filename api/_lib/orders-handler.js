@@ -7,18 +7,19 @@ import {
 } from './http.js';
 
 /** 화면으로 내보낼 모양. 다른 사람의 user_id와 cancelKeyHash는 보내지 않는다. */
-export function toPublicOrder(order, { viewer = null, maskOthers = false } = {}) {
-  const mine = Boolean(
+export function toPublicOrder(order, { viewer = null, maskOthers = false, stage } = {}) {
+  const mine = stage !== 5 && Boolean(
     viewer && ((order.userId && order.userId === viewer.id) || (!order.userId && order.name === viewer.name)),
   );
   return {
     id: order.id,
-    name: maskOthers && !mine ? maskName(order.name) : order.name,
+    name: (stage === 5 ? viewer?.role !== 'barista' : maskOthers && !mine) ? maskName(order.name) : order.name,
     mine,
     menuId: order.menuId,
     size: order.size,
     price: order.price,
     createdAt: order.createdAt,
+    ...(stage === 5 ? { status: order.status, statusAt: order.statusAt } : {}),
   };
 }
 
@@ -34,7 +35,7 @@ function isResetRequest(input) {
 
 /**
  * @param {object} o
- * @param {number} o.stage 2 | 3 | 4
+ * @param {number} o.stage 2 | 3 | 4 | 5
  * @param {() => {repo: object, storage: 'memory'|'db'}} o.getRepo
  * @param {(req) => ({id, name}|null)} [o.getUser] 4단계: 로그인 사용자
  * @param {boolean} [o.requireLogin] 주문에 로그인이 필요한지
@@ -109,8 +110,8 @@ export function createOrdersHandler({
       const viewer = getUser(req);
 
       if (req.method === 'GET') {
-        const rows = await repo.list({ stage, limit: LIMITS.listMax });
-        const orders = rows.map((o) => toPublicOrder(o, { viewer, maskOthers }));
+        const rows = await repo.list({ stage, limit: stage === 5 ? LIMITS.dbKeep : LIMITS.listMax });
+        const orders = rows.map((o) => toPublicOrder(o, { viewer, maskOthers, stage }));
         return sendJson(res, 200, { orders, storage });
       }
 
@@ -153,7 +154,7 @@ export function createOrdersHandler({
       const saved = await repo.add({
         ...checked.value,
         stage,
-        userId: viewer?.id ?? null,
+        userId: stage === 5 ? null : viewer?.id ?? null,
         cancelKeyHash,
       });
       try {
@@ -161,7 +162,7 @@ export function createOrdersHandler({
       } catch (err) {
         console.error('prune failed:', err.message);
       }
-      const order = toPublicOrder(saved, { viewer, maskOthers });
+      const order = toPublicOrder(saved, { viewer, maskOthers, stage });
       return sendJson(res, 201, cancelKey ? { order, cancelKey, storage } : { order, storage });
     } catch (err) {
       console.error(`orders v${stage} failed:`, err?.message);

@@ -3,13 +3,15 @@
 
 create table if not exists public.alphabucks_orders (
   id              bigint generated always as identity primary key,
-  stage           smallint not null check (stage in (3, 4)),
+  stage           smallint not null check (stage in (3, 4, 5)),
   name            text not null check (char_length(name) between 1 and 12),
   menu_id         text not null,
   size            text not null check (size in ('S', 'M', 'L')),
   price           integer not null check (price > 0),
   user_id         text null,
   cancel_key_hash text null,
+  status          text not null default 'received' check (status in ('received', 'making', 'done')),
+  status_at       timestamptz null,
   created_at      timestamptz not null default now()
 );
 
@@ -20,6 +22,7 @@ create table if not exists public.alphabucks_users (
   id           text primary key,
   pw_hash      text not null,
   display_name text not null,
+  role         text not null default 'customer' check (role in ('customer', 'barista')),
   created_at   timestamptz not null default now()
 );
 

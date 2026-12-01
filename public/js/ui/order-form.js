@@ -1,4 +1,4 @@
-// 주문 양식: 이름(1~3단계) + 메뉴 + 잔 크기 + 합계 + 주문 단추.
+// 주문 양식: 이름(1~3·5단계) + 메뉴 + 잔 크기 + 합계 + 주문 단추.
 // 4단계는 getAccountName을 넘겨 이름 칸을 없애고, 로그인 전에는 단추 대신 안내를 보여 준다.
 import { LIMITS } from '/shared/menu.js';
 import { validateOrder, calcPrice, formatWon, randomNickname } from '/shared/order-core.js';

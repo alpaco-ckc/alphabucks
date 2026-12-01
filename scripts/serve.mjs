@@ -1,6 +1,6 @@
 // 로컬 확인용 간단 서버(의존성 없음). node scripts/serve.mjs → http://localhost:3000
 // public/ 정적 파일, /shared/ 모듈, /api/* 함수를 Vercel과 같은 주소로 연결한다.
-// 환경 변수가 없으면 3·4단계는 서버 메모리로 대신 저장한다.
+// 환경 변수가 없으면 3~5단계는 서버 메모리로 대신 저장한다.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, normalize, join, sep } from 'node:path';
@@ -24,6 +24,7 @@ const TYPES = {
 const API_ROUTES = new Set([
   '/api/v2/orders', '/api/v3/orders', '/api/v4/orders',
   '/api/v4/login', '/api/v4/logout', '/api/v4/me',
+  '/api/v5/orders', '/api/v5/status',
 ]);
 
 /** URL 경로 → 디스크 경로. 정해진 폴더 밖으로 나가면 null. */

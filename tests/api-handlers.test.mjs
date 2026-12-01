@@ -108,7 +108,7 @@ test('로그인·내 정보·로그아웃', async () => {
   assert.equal((await call(login, { method: 'POST', body: { id: 'ghost', password: 'x' } })).statusCode, 401);
   const ok = await call(login, { method: 'POST', body: { id: ' TEST1 ', password: 'test1' } });
   assert.equal(ok.statusCode, 200);
-  assert.deepEqual(ok.body.user, { id: 'test1', name: 'test1' });
+  assert.deepEqual(ok.body.user, { id: 'test1', name: 'test1', role: 'customer' });
   const cookie = ok.headers['set-cookie'];
   assert.match(cookie, /HttpOnly; Secure; SameSite=Lax/);
 

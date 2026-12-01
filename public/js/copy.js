@@ -71,6 +71,22 @@ export const STAGES = Object.freeze([
     note: '로그인하면 서버가 서명한 쿠키를 브라우저에 줘요. 주문할 때마다 이 쿠키로 누구인지 확인해요. 자바스크립트로는 읽을 수 없는 쿠키라 훔쳐 가기 어려워요.',
     boardTitle: '회원 주문판',
   },
+  {
+    stage: 5,
+    href: '/5-shop.html',
+    baristaHref: '/5-barista.html',
+    tab: '바리스타',
+    title: '바리스타 화면 추가',
+    analogy: '바리스타가 생긴 가게',
+    summary: '손님과 바리스타가 같은 주문을 봐요. 바리스타가 음료를 만들면 내 주문 상태도 바뀌어요.',
+    lead: '로그인 없이 주문하고 내 음료가 나오는 과정을 보세요. 바리스타 화면과 같은 창고(DB)를 함께 써요.',
+    tries: [
+      { icon: 'card', text: '바리스타 화면을 열고 barista / barista로 로그인하세요.' },
+      { icon: 'refresh', text: '바리스타가 만들기 시작·완료를 누르면 내 주문도 5초 안에 바뀌어요.' },
+    ],
+    note: '바리스타만 주문 상태를 바꾸고 이름 전체를 볼 수 있어요. 손님은 주문 상태를 보고, 이 브라우저에 저장한 열쇠로 내 주문을 구분해요.',
+    boardTitle: '모두의 주문판',
+  },
 ]);
 
 export const MEMORY_FALLBACK_NOTE =

@@ -1,4 +1,4 @@
-// 2~4단계 저장소: 서버 API를 fetch로 부른다. memory.js와 같은 모양.
+// 2~5단계 저장소: 서버 API를 fetch로 부른다. memory.js와 같은 모양.
 
 const OFFLINE = '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.';
 

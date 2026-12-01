@@ -50,6 +50,6 @@ test('쿠키: HttpOnly·Secure·SameSite=Lax', () => {
 test('요청 쿠키에서 사용자 읽기', () => {
   const token = signSession({ uid: 'test3', name: 'test3' }, SECRET);
   const req = { headers: { cookie: `x=1; ${COOKIE_NAME}=${token}` } };
-  assert.deepEqual(readSessionUser(req, SECRET), { id: 'test3', name: 'test3' });
+  assert.deepEqual(readSessionUser(req, SECRET), { id: 'test3', name: 'test3', role: 'customer' });
   assert.equal(readSessionUser({ headers: {} }, SECRET), null);
 });

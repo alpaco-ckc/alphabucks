@@ -2,6 +2,19 @@
 // 브라우저(public/js)와 서버(api/)가 같은 파일을 쓴다.
 import { MENU, SIZES, LIMITS, NICK_WORDS } from './menu.js';
 
+export const STATUSES = Object.freeze(['received', 'making', 'done']);
+export const STATUS_LABEL = Object.freeze({
+  received: '주문 들어옴', making: '만드는 중', done: '음료 나왔어요',
+});
+
+export function nextStatus(from) {
+  return from === 'received' ? 'making' : from === 'making' ? 'done' : null;
+}
+
+export function canMove(from, to) {
+  return STATUSES.includes(to) && nextStatus(from) === to;
+}
+
 export const ERRORS = Object.freeze({
   name: `이름은 1~${LIMITS.nameMax}자로 적어 주세요.`,
   menu: '메뉴를 다시 골라 주세요.',

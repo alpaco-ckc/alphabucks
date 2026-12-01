@@ -24,8 +24,21 @@ export function createMemoryRepo({ now = () => new Date() } = {}) {
         userId: order.userId ?? null,
         cancelKeyHash: order.cancelKeyHash ?? order.hash ?? null,
         createdAt: now().toISOString(),
+        status: 'received',
+        statusAt: null,
       };
       rows.push(row);
+      return { ...row };
+    },
+    async findOrder({ id, stage }) {
+      const row = rows.find((r) => r.id === Number(id) && r.stage === stage);
+      return row ? { ...row } : null;
+    },
+    async setStatus({ id, stage, from, to }) {
+      const row = rows.find((r) => r.id === Number(id) && r.stage === stage && r.status === from);
+      if (!row) return null;
+      row.status = to;
+      row.statusAt = now().toISOString();
       return { ...row };
     },
     async delete({ id, stage, cancelKeyHash, hash, userId, name } = {}) {

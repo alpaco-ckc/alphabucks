@@ -1,7 +1,7 @@
 // Supabase 저장소. PostgREST REST API를 fetch로 부른다. 키는 서버에서만 쓴다.
 // 오류 메시지에 키·URL·응답 본문을 담지 않는다.
 
-const ORDER_COLS = 'id,stage,name,menu_id,size,price,user_id,created_at';
+const ORDER_COLS = 'id,stage,name,menu_id,size,price,user_id,created_at,status,status_at';
 
 function toOrder(row) {
   return {
@@ -13,6 +13,8 @@ function toOrder(row) {
     price: row.price,
     userId: row.user_id ?? null,
     createdAt: row.created_at,
+    status: row.status,
+    statusAt: row.status_at ?? null,
   };
 }
 
@@ -62,6 +64,20 @@ export function createSupabaseRepo({ url, key, fetchImpl = globalThis.fetch }) {
       });
       return toOrder(rows[0]);
     },
+    async findOrder({ id, stage }) {
+      const q = new URLSearchParams({ select: ORDER_COLS, id: `eq.${id}`, stage: `eq.${stage}`, limit: '1' });
+      const rows = await call(`/alphabucks_orders?${q}`);
+      return rows?.[0] ? toOrder(rows[0]) : null;
+    },
+    async setStatus({ id, stage, from, to }) {
+      const q = new URLSearchParams({ id: `eq.${id}`, stage: `eq.${stage}`, status: `eq.${from}` });
+      const rows = await call(`/alphabucks_orders?${q}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ status: to, status_at: new Date().toISOString() }),
+      });
+      return rows?.[0] ? toOrder(rows[0]) : null;
+    },
     async delete({ id, stage, cancelKeyHash, hash, userId, name } = {}) {
       const targetId = Number(id);
       const keyHash = cancelKeyHash ?? hash;
@@ -102,10 +118,10 @@ export function createSupabaseRepo({ url, key, fetchImpl = globalThis.fetch }) {
       await call(`/alphabucks_orders?id=lt.${cutoff}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
     },
     async findUser(id) {
-      const q = new URLSearchParams({ select: 'id,pw_hash,display_name', id: `eq.${id}`, limit: '1' });
+      const q = new URLSearchParams({ select: 'id,pw_hash,display_name,role', id: `eq.${id}`, limit: '1' });
       const rows = await call(`/alphabucks_users?${q}`);
       const row = rows?.[0];
-      return row ? { id: row.id, pwHash: row.pw_hash, displayName: row.display_name } : null;
+      return row ? { id: row.id, pwHash: row.pw_hash, displayName: row.display_name, role: row.role ?? 'customer' } : null;
     },
   };
 }
