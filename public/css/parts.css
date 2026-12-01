@@ -225,3 +225,8 @@
   .layers-compact .layer + .layer::before { display: none; }
   .layers-compact .layer-name { font-size: 16px; }
 }
+
+/* 서버 다시 켜기(수업 시연, 2·3단계) */
+.restart-box { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--cream-50); border: 1px dashed var(--line, #d8d2c4); display: grid; gap: 10px; }
+.restart-text { margin: 0; line-height: 1.55; }
+.restart-btn { justify-self: start; min-height: 44px; }

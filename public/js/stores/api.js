@@ -118,6 +118,11 @@ export function createApiStore(base) {
         await this.remove(o.id);
       }
     },
+    async restart() {
+      const data = await requestJson(`${base}/orders`, { method: 'POST', body: JSON.stringify({ restart: true }) });
+      if (data.cleared) clearKeys();
+      return data;
+    },
     async clearAll(resetCode = '') {
       await requestJson(`${base}/orders`, {
         method: 'DELETE',

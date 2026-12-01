@@ -122,15 +122,26 @@ export function createOrdersHandler({
         return sendJson(res, 405, { error: MSG.method }, { Allow: 'GET, POST, DELETE' });
       }
 
-      if (requireLogin && !viewer) return sendJson(res, 401, { error: MSG.login });
-      if (!gate.allow(clientIp(req))) return sendJson(res, 429, { error: MSG.tooMany });
-
       let body;
       try {
         body = await readJson(req);
       } catch {
         return sendJson(res, 400, { error: MSG.badJson });
       }
+
+      // 수업 시연: '서버 다시 켜기'. 서버 메모리에 있던 주문은 지워지고, DB에 있는 주문은 그대로 남는다.
+      if (body && typeof body === 'object' && body.restart === true) {
+        if (!gate.allow(clientIp(req))) return sendJson(res, 429, { error: MSG.tooMany });
+        if (storage === 'memory') {
+          await repo.clearStage(stage);
+          return sendJson(res, 200, { ok: true, restarted: true, cleared: true, kept: 0, storage });
+        }
+        const kept = (await repo.list({ stage, limit: LIMITS.listMax })).length;
+        return sendJson(res, 200, { ok: true, restarted: true, cleared: false, kept, storage });
+      }
+
+      if (requireLogin && !viewer) return sendJson(res, 401, { error: MSG.login });
+      if (!gate.allow(clientIp(req))) return sendJson(res, 429, { error: MSG.tooMany });
       const input = { ...(body && typeof body === 'object' ? body : {}) };
       if (requireLogin) input.name = viewer.name; // 로그인 단계는 계정 이름으로 주문
 

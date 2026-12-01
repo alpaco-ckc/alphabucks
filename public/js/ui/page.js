@@ -47,6 +47,13 @@ export function mountStagePage({ stage, store, auth = null }) {
       await store.clearMine(orders);
       await load({ quiet: true });
     },
+    onRestart: stage === 2 || stage === 3
+      ? async () => {
+        const result = await store.restart();
+        await load({ quiet: true });
+        return result;
+      }
+      : null,
     onResetAll: async (resetCode) => {
       await store.clearAll(resetCode);
       await load({ quiet: true });

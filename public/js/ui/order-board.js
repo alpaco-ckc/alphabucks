@@ -96,6 +96,39 @@ function createResetDetails({ stage, onResetAll }) {
   );
 }
 
+// 수업 시연용: 서버가 다시 켜지는 순간(재배포, 오래 안 씀)을 흉내 낸다.
+function createRestartBox({ stage, onRestart }) {
+  const status = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
+  const btn = h('button', { type: 'button', class: 'btn btn-quiet restart-btn' }, icon('refresh'), h('span', {}, '서버 다시 켜기'));
+  btn.addEventListener('click', async () => {
+    if (stage === 2 && !globalThis.confirm('모든 사람의 2단계 주문이 지워집니다. 서버를 다시 켤까요?')) return;
+    btn.disabled = true;
+    status.textContent = '';
+    status.className = 'status';
+    try {
+      const r = await onRestart();
+      status.textContent = r.cleared
+        ? '서버를 다시 켰어요. 서버 메모리(주방 메모)에 있던 주문이 모두 지워졌어요.'
+        : `서버를 다시 켰어요. 주문은 창고(DB)에 있어서 그대로 남아 있어요(${r.kept}건).`;
+      status.className = `status ${r.cleared ? 'is-error' : 'is-ok'}`;
+    } catch (err) {
+      status.textContent = err.message || '서버를 다시 켜지 못했어요.';
+      status.className = 'status is-error';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  return h(
+    'div',
+    { class: 'restart-box' },
+    h('p', { class: 'restart-text' },
+      h('strong', {}, '서버가 다시 켜지면?'),
+      ' 새로 배포하거나 한동안 아무도 안 쓰면 서버가 새로 켜집니다. 눌러서 그 순간을 흉내 내 보세요.'),
+    btn,
+    status,
+  );
+}
+
 export function createOrderBoard({
   title,
   stage = 1,
@@ -103,6 +136,7 @@ export function createOrderBoard({
   onCancel = null,
   onClearMine = null,
   onResetAll = null,
+  onRestart = null,
 }) {
   const count = h('span', { class: 'board-count' });
   const list = h('ol', { class: 'tickets', 'aria-live': 'polite' });
@@ -160,6 +194,7 @@ export function createOrderBoard({
     notice,
     boardStatus,
     list,
+    onRestart ? createRestartBox({ stage, onRestart }) : null,
     resetDetails,
   );
 

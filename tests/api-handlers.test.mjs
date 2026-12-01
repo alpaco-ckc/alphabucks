@@ -239,3 +239,32 @@ test('강사용 전체 비우기: RESET_CODE 없음 403, 맞음 전체 삭제, �
   assert.equal(unblocked.statusCode, 200);
   assert.equal((await call(h2)).body.orders.length, 0);
 });
+
+test('서버 다시 켜기: 메모리 단계는 주문이 지워지고, DB 단계는 남는다', async () => {
+  const mem = createMemoryRepo();
+  const h2 = createOrdersHandler({ stage: 2, getRepo: () => ({ repo: mem, storage: 'memory' }), limiter: open() });
+  await call(h2, { method: 'POST', body: good });
+  await call(h2, { method: 'POST', body: good });
+  const r2 = await call(h2, { method: 'POST', body: { restart: true } });
+  assert.equal(r2.statusCode, 200);
+  assert.equal(r2.body.cleared, true);
+  assert.equal((await call(h2)).body.orders.length, 0);
+
+  const db = createMemoryRepo();
+  const h3 = createOrdersHandler({ stage: 3, getRepo: () => ({ repo: db, storage: 'db' }), limiter: open() });
+  await call(h3, { method: 'POST', body: good });
+  const r3 = await call(h3, { method: 'POST', body: { restart: true } });
+  assert.equal(r3.statusCode, 200);
+  assert.equal(r3.body.cleared, false);
+  assert.equal(r3.body.kept, 1);
+  assert.equal((await call(h3)).body.orders.length, 1);
+});
+
+test('서버 다시 켜기: restart가 true가 아니면 일반 주문으로 검사한다', async () => {
+  const mem = createMemoryRepo();
+  const h2 = createOrdersHandler({ stage: 2, getRepo: () => ({ repo: mem, storage: 'memory' }), limiter: open() });
+  await call(h2, { method: 'POST', body: good });
+  const res = await call(h2, { method: 'POST', body: { restart: 'true' } });
+  assert.equal(res.statusCode, 400);
+  assert.equal((await call(h2)).body.orders.length, 1);
+});
