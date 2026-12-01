@@ -11,7 +11,7 @@ export function createBaristaBoard({ onMove, onRefresh }) {
       h('h2', { class: 'panel-title', id: 'barista-board-title' }, '음료 만들기'), refresh),
     notice, status, columns);
   let signature = '';
-  let moving = false;
+  const moving = new Set(); // 주문별로 막는다(다른 주문 단추는 바로 누를 수 있게)
   function card(order) {
     const d = toDisplayOrder(order);
     const to = nextStatus(order.status);
@@ -21,8 +21,8 @@ export function createBaristaBoard({ onMove, onRefresh }) {
     },
       to === 'making' ? '만들기 시작' : '완료') : null;
     button?.addEventListener('click', async () => {
-      if (moving) return;
-      moving = true;
+      if (moving.has(order.id)) return;
+      moving.add(order.id);
       button.disabled = true;
       status.textContent = '';
       try {
@@ -33,7 +33,7 @@ export function createBaristaBoard({ onMove, onRefresh }) {
         status.className = 'status is-error';
         status.textContent = err.message;
       } finally {
-        moving = false;
+        moving.delete(order.id);
         button.disabled = false;
         if (!button.isConnected && document.activeElement === document.body) refresh.focus({ preventScroll: true });
       }
